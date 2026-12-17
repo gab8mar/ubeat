@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "packs": [
+    {
+      "id": "trap_808_v1",
+      "name": "Trap 808 Sub",
+      "categoryId": "bass",
+      "version": "1.0.0",
+      "fileName": "pack_trap_808.wav",
+      "rootMidi": 36,
+      "sizeBytes": 97064,
+      "sha256": "d4288c27018575074b9955b1955bd88956c7bf813736005fd71b7ad089ddf801",
+      "url": "https://github.com/gab8mar/ubeat/releases/download/v1.0.0/pack_trap_808.wav"
+    },
+    {
+      "id": "lofi_keys_v1",
+      "name": "Lo-Fi Rhodes",
+      "categoryId": "piano",
+      "version": "1.0.0",
+      "fileName": "pack_lofi_keys.wav",
+      "rootMidi": 60,
+      "sizeBytes": 105884,
+      "sha256": "d6c3cfe60060c681a36e474609ad9b48d3e1fbb4598019c764ed3a1b0d07610c",
+      "url": "https://github.com/gab8mar/ubeat/releases/download/v1.0.0/pack_lofi_keys.wav"
+    },
+    {
+      "id": "cinematic_strings_v1",
+      "name": "Cuerdas Cinemáticas",
+      "categoryId": "violin",
+      "version": "1.0.0",
+      "fileName": "pack_cinematic_strings.wav",
+      "rootMidi": 60,
+      "sizeBytes": 110294,
+      "sha256": "cc7010ba70260f4c85721b1a8426bc41eb095592370d123df8478c846c252f95",
+      "url": "https://github.com/gab8mar/ubeat/releases/download/v1.0.0/pack_cinematic_strings.wav"
+    }
+  ]
+}

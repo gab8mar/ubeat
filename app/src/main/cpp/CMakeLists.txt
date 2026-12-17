@@ -7,6 +7,7 @@ add_library(
     ubeat_audio
     SHARED
     AudioEngine.cpp
+    VoiceDsp.cpp
     jni_bridge.cpp
 )
 
