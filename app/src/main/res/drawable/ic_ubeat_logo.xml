@@ -1,54 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="108dp"
-    android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
 
-    <!-- Letra U azul vibrante como silueta de rostro sonriendo -->
+    <!-- Diadema / arco coral de la "b" detrás de la "U" -->
     <path
-        android:pathData="M27,37 L27,56 C27,68 33.5,74 41,74 C48.5,74 55,68 55,56 L55,37"
+        android:pathData="M22.5,41 Q23,32.5 31.5,29.5"
+        android:strokeColor="#FF4B4B"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round" />
+
+    <!-- Letra "U" azul vibrante gruesa y redondeada -->
+    <path
+        android:pathData="M35.2,20 L35.2,58.5 C35.2,74 44.5,81.5 57.85,81.5 C71.2,81.5 80.5,74 80.5,58.5 L80.5,20"
         android:strokeColor="#1D4ED8"
-        android:strokeWidth="7"
+        android:strokeWidth="14"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
 
-    <!-- Ojo izquierdo -->
+    <!-- Halo / recorte blanco alrededor de la copa de la "b" -->
     <path
-        android:fillColor="#1D4ED8"
-        android:pathData="M36,46.2 A2.3,2.3 0 1,0 36,50.8 A2.3,2.3 0 1,0 36,46.2 Z" />
+        android:fillColor="#FFFFFF"
+        android:pathData="M23.2,37.3 A11.5,11.5 0 1,0 23.2,60.3 A11.5,11.5 0 1,0 23.2,37.3 Z" />
 
-    <!-- Ojo derecho -->
+    <!-- Letra "b" roja coral acoplada al costado izquierdo -->
     <path
-        android:fillColor="#1D4ED8"
-        android:pathData="M46,46.2 A2.3,2.3 0 1,0 46,50.8 A2.3,2.3 0 1,0 46,46.2 Z" />
-
-    <!-- Sonrisa minimalista -->
-    <path
-        android:pathData="M35.5,57 Q41,62.5 46.5,57"
-        android:strokeColor="#1D4ED8"
-        android:strokeWidth="3.2"
-        android:strokeLineCap="round" />
-
-    <!-- Letra b roja coral acoplada al costado derecho como audífono / oreja -->
-    <path
-        android:pathData="M64,30 L64,73"
+        android:pathData="M16.5,33.5 L16.5,48.8"
         android:strokeColor="#FF4B4B"
-        android:strokeWidth="7"
+        android:strokeWidth="4.4"
         android:strokeLineCap="round" />
 
     <path
-        android:pathData="M64,52 C68,47 81,47 81,60 C81,73 68,73 64,68"
+        android:fillColor="#FFFFFF"
+        android:pathData="M23.2,42.1 A6.7,6.7 0 1,0 23.2,55.5 A6.7,6.7 0 1,0 23.2,42.1 Z"
         android:strokeColor="#FF4B4B"
-        android:strokeWidth="6.5"
-        android:strokeLineCap="round"
-        android:strokeLineJoin="round" />
+        android:strokeWidth="4.4" />
 
-    <!-- Detalle interior de almohadilla del audífono -->
+    <!-- Onda acústica blanca curva dentro del trazo izquierdo de la "U" -->
     <path
-        android:pathData="M72.5,57.5 L72.5,62.5"
-        android:strokeColor="#FF4B4B"
-        android:strokeWidth="3.4"
+        android:pathData="M36.5,42 Q39.8,48.8 36.5,55.6"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+
+    <!-- Rostro sonriendo en navy dentro de la "U" -->
+    <path
+        android:pathData="M47.1,47.5 Q50.2,42.2 53.3,47.5"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+
+    <path
+        android:pathData="M62.4,47.5 Q65.5,42.2 68.6,47.5"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+
+    <path
+        android:pathData="M52.0,54.5 Q57.85,61.8 63.7,54.5"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="2.8"
         android:strokeLineCap="round" />
 
 </vector>
