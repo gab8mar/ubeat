@@ -1,4 +1,0 @@
-# ninja log v5
-10	7908	8192301186577093	CMakeFiles/ubeat_audio.dir/jni_bridge.cpp.o	e51f4c404a4972
-1	8234	8192301189877570	CMakeFiles/ubeat_audio.dir/AudioEngine.cpp.o	e99d20df27ada358
-8234	8444	8192301191990226	E:/UBeat/app/build/intermediates/cxx/Debug/6g2t5c5z/obj/arm64-v8a/libubeat_audio.so	73630153aec9b469

@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
@@ -29,7 +30,6 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -51,6 +51,7 @@ import com.ubeat.app.model.InstrumentCategory
 @Composable
 fun InstrumentSelectorScreen(
     selectedInstrument: InstrumentCategory,
+    activeInstruments: Set<InstrumentCategory>,
     onPreviewInstrument: (InstrumentCategory) -> Unit,
     onInstrumentSelected: (InstrumentCategory) -> Unit,
     modifier: Modifier = Modifier
@@ -88,6 +89,7 @@ fun InstrumentSelectorScreen(
                 InstrumentTile(
                     instrument = instrument,
                     isSelected = instrument == selectedInstrument,
+                    hasLoopContent = instrument in activeInstruments,
                     onPreviewClick = { onPreviewInstrument(instrument) },
                     onClick = { onInstrumentSelected(instrument) }
                 )
@@ -104,6 +106,7 @@ fun InstrumentSelectorScreen(
 private fun InstrumentTile(
     instrument: InstrumentCategory,
     isSelected: Boolean,
+    hasLoopContent: Boolean,
     onPreviewClick: () -> Unit,
     onClick: () -> Unit
 ) {
@@ -161,8 +164,16 @@ private fun InstrumentTile(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    if (hasLoopContent) {
+                        Box(
+                            modifier = Modifier
+                                .size(8.dp)
+                                .clip(CircleShape)
+                                .background(accentColor)
+                        )
+                    }
                     Surface(
                         shape = RoundedCornerShape(50),
                         color = MaterialTheme.colorScheme.surfaceVariant
@@ -179,7 +190,7 @@ private fun InstrumentTile(
                         modifier = Modifier.size(30.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.VolumeUp,
+                            imageVector = Icons.AutoMirrored.Rounded.VolumeUp,
                             contentDescription = "Escuchar ${instrument.displayName}",
                             tint = accentColor,
                             modifier = Modifier.size(18.dp)
