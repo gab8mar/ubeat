@@ -187,53 +187,58 @@ fun defaultLoopsByInstrument(): Map<InstrumentCategory, InstrumentLoop> {
     return map
 }
 
-data class TimelineTrackPreview(
+const val TIMELINE_BARS = 16
+const val STEPS_PER_BAR = 16
+
+data class TimelineTrack(
     val number: Int,
     val instrument: InstrumentCategory,
     val roleLabel: String,
     val blocks: List<IntRange>,
     val isMuted: Boolean = false,
-    val isSolo: Boolean = false
+    val isSolo: Boolean = false,
+    val vocalFilePath: String? = null,
+    val vocalPreset: String = "NONE"
 )
 
-fun defaultTimelineTracks(): List<TimelineTrackPreview> = listOf(
-    TimelineTrackPreview(
+fun defaultTimelineTracks(): List<TimelineTrack> = listOf(
+    TimelineTrack(
         number = 1,
         instrument = InstrumentCategory.DRUMS,
         roleLabel = "Bombo / base rítmica",
         blocks = listOf(0..1, 2..3, 4..5, 6..7)
     ),
-    TimelineTrackPreview(
+    TimelineTrack(
         number = 2,
         instrument = InstrumentCategory.CLAPS,
         roleLabel = "Acentos y palmas",
         blocks = listOf(0..1, 2..3, 4..5, 6..7)
     ),
-    TimelineTrackPreview(
+    TimelineTrack(
         number = 3,
         instrument = InstrumentCategory.SNARE,
         roleLabel = "Caja / redoble",
         blocks = listOf(1..2, 5..6)
     ),
-    TimelineTrackPreview(
+    TimelineTrack(
         number = 4,
         instrument = InstrumentCategory.VIOLIN,
         roleLabel = "Arreglo melódico",
         blocks = listOf(2..5)
     ),
-    TimelineTrackPreview(
+    TimelineTrack(
         number = 5,
         instrument = InstrumentCategory.PIANO,
         roleLabel = "Acordes y armonía",
         blocks = listOf(0..3, 4..7)
     ),
-    TimelineTrackPreview(
+    TimelineTrack(
         number = 6,
         instrument = InstrumentCategory.VOCALS,
         roleLabel = "Tomas vocales",
         blocks = listOf(3..5)
     ),
-    TimelineTrackPreview(
+    TimelineTrack(
         number = 7,
         instrument = InstrumentCategory.SFX,
         roleLabel = "Impactos y risers",
