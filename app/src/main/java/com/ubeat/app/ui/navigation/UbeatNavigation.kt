@@ -47,6 +47,7 @@ fun UbeatNavHost(
     navController: NavHostController,
     viewModel: UbeatViewModel,
     onOpenSoundLibrary: () -> Unit,
+    onOpenExportDialog: () -> Unit,
     onNavigateToTab: (UbeatTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -152,7 +153,8 @@ fun UbeatNavHost(
                 onCreateProject = viewModel::createNewProject,
                 onOpenProject = viewModel::openProject,
                 onDeleteProject = viewModel::deleteProject,
-                onAddInstrumentClick = { onNavigateToTab(UbeatTab.SELECTOR) }
+                onAddInstrumentClick = { onNavigateToTab(UbeatTab.SELECTOR) },
+                onExportMp3Click = onOpenExportDialog
             )
         }
     }
