@@ -8,15 +8,34 @@ android {
     namespace = "com.ubeat.app"
     compileSdk = 35
     buildToolsVersion = "35.0.0"
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         applicationId = "com.ubeat.app"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0-fase1"
+        versionName = "0.2.0-fase2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+        }
+
+        externalNativeBuild {
+            cmake {
+                cppFlags += listOf("-std=c++17", "-O3")
+                arguments += listOf("-DANDROID_STL=c++_shared")
+            }
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
     }
 
     buildTypes {
@@ -40,6 +59,7 @@ android {
 
     buildFeatures {
         compose = true
+        prefab = true
     }
 
     packaging {
@@ -60,6 +80,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.oboe)
 
     testImplementation(libs.junit)
 

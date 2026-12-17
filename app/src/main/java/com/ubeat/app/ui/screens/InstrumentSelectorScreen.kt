@@ -29,10 +29,12 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,6 +51,7 @@ import com.ubeat.app.model.InstrumentCategory
 @Composable
 fun InstrumentSelectorScreen(
     selectedInstrument: InstrumentCategory,
+    onPreviewInstrument: (InstrumentCategory) -> Unit,
     onInstrumentSelected: (InstrumentCategory) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -85,6 +88,7 @@ fun InstrumentSelectorScreen(
                 InstrumentTile(
                     instrument = instrument,
                     isSelected = instrument == selectedInstrument,
+                    onPreviewClick = { onPreviewInstrument(instrument) },
                     onClick = { onInstrumentSelected(instrument) }
                 )
             }
@@ -100,6 +104,7 @@ fun InstrumentSelectorScreen(
 private fun InstrumentTile(
     instrument: InstrumentCategory,
     isSelected: Boolean,
+    onPreviewClick: () -> Unit,
     onClick: () -> Unit
 ) {
     val accentColor = if (instrument.usesCoralAccent) {
@@ -154,16 +159,32 @@ private fun InstrumentTile(
                     )
                 }
 
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
-                    Text(
-                        text = instrument.defaultEditorMode.label,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = instrument.defaultEditorMode.label,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onPreviewClick,
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.VolumeUp,
+                            contentDescription = "Escuchar ${instrument.displayName}",
+                            tint = accentColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
                 }
             }
 
