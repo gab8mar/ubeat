@@ -72,6 +72,8 @@ private val PianoNotes = listOf(
 fun DualEditorScreen(
     selectedInstrument: InstrumentCategory,
     editorMode: EditorMode,
+    audioStatusLabel: String,
+    onTriggerPreviewNote: (midiNote: Int, lane: Int) -> Unit,
     onEditorModeChanged: (EditorMode) -> Unit,
     onChangeInstrument: () -> Unit,
     onGoToTimeline: () -> Unit,
@@ -127,7 +129,7 @@ fun DualEditorScreen(
                 color = MaterialTheme.colorScheme.surfaceVariant
             ) {
                 Text(
-                    text = "Vista previa · Audio en Fase 2",
+                    text = audioStatusLabel,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
@@ -154,10 +156,17 @@ fun DualEditorScreen(
             when (editorMode) {
                 EditorMode.STEP_SEQUENCER -> StepSequencerPreview(
                     stepCount = stepCount,
-                    onStepCountChange = { stepCount = it }
+                    onStepCountChange = { stepCount = it },
+                    onStepActivated = { lane ->
+                        onTriggerPreviewNote(60, lane)
+                    }
                 )
 
-                EditorMode.PIANO_ROLL -> PianoRollPreview()
+                EditorMode.PIANO_ROLL -> PianoRollPreview(
+                    onNotePreview = { midiNote ->
+                        onTriggerPreviewNote(midiNote, 0)
+                    }
+                )
             }
         }
 
@@ -220,7 +229,8 @@ private fun EditorModeSwitcher(
 @Composable
 private fun StepSequencerPreview(
     stepCount: Int,
-    onStepCountChange: (Int) -> Unit
+    onStepCountChange: (Int) -> Unit,
+    onStepActivated: (Int) -> Unit
 ) {
     val grid = remember {
         mutableStateListOf<MutableList<Boolean>>().apply {
@@ -343,7 +353,9 @@ private fun StepSequencerPreview(
                                             shape = RoundedCornerShape(8.dp)
                                         )
                                         .clickable {
-                                            grid[rowIndex][step] = !isActive
+                                            val next = !isActive
+                                            grid[rowIndex][step] = next
+                                            if (next) onStepActivated(rowIndex)
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -369,7 +381,9 @@ private fun StepSequencerPreview(
 }
 
 @Composable
-private fun PianoRollPreview() {
+private fun PianoRollPreview(
+    onNotePreview: (Int) -> Unit
+) {
     val activeNotes = remember {
         mutableStateListOf<MutableList<Boolean>>().apply {
             repeat(PianoNotes.size) { row ->
@@ -434,7 +448,11 @@ private fun PianoRollPreview() {
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         Surface(
-                            modifier = Modifier.width(52.dp),
+                            modifier = Modifier
+                                .width(52.dp)
+                                .clickable {
+                                    onNotePreview(72 - rowIndex)
+                                },
                             shape = RoundedCornerShape(6.dp),
                             color = if (isSharp) {
                                 MaterialTheme.colorScheme.onSurface
@@ -484,7 +502,9 @@ private fun PianoRollPreview() {
                                             shape = RoundedCornerShape(6.dp)
                                         )
                                         .clickable {
-                                            activeNotes[rowIndex][step] = !selected
+                                            val next = !selected
+                                            activeNotes[rowIndex][step] = next
+                                            if (next) onNotePreview(72 - rowIndex)
                                         }
                                 )
                             }
