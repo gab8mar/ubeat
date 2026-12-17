@@ -49,6 +49,11 @@ class NativeAudioEngine {
 
     fun getActiveVoices(): Int = if (libraryLoaded) nativeGetActiveVoices() else 0
 
+    fun processVoice(pcmData: FloatArray, sampleRate: Int, presetId: Int, bpm: Float): FloatArray {
+        if (!libraryLoaded || pcmData.isEmpty()) return pcmData
+        return nativeProcessVoice(pcmData, sampleRate, presetId, bpm) ?: pcmData
+    }
+
     private external fun nativeStart(): Boolean
     private external fun nativeStop()
     private external fun nativeSetMaxPolyphony(polyphony: Int)
@@ -59,4 +64,10 @@ class NativeAudioEngine {
     private external fun nativeGetSampleRate(): Int
     private external fun nativeGetBackendName(): String
     private external fun nativeGetActiveVoices(): Int
+    private external fun nativeProcessVoice(
+        inputPcm: FloatArray,
+        sampleRate: Int,
+        presetId: Int,
+        bpm: Float
+    ): FloatArray?
 }
