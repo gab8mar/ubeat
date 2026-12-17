@@ -6,6 +6,7 @@ import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +32,7 @@ import androidx.navigation.compose.rememberNavController
 import com.ubeat.app.ui.components.UBeatWordmark
 import com.ubeat.app.ui.navigation.UbeatNavHost
 import com.ubeat.app.ui.navigation.UbeatTab
+import com.ubeat.app.ui.screens.ExportMp3Dialog
 import com.ubeat.app.ui.screens.SoundLibraryDialog
 import com.ubeat.app.ui.theme.ThemeMode
 import com.ubeat.app.ui.theme.UBeatTheme
@@ -49,6 +51,7 @@ fun UBeatApp(
     val uiState by viewModel.uiState.collectAsState()
     val downloadedPacks by viewModel.downloadedPacks.collectAsState()
     var showSoundLibrary by remember { mutableStateOf(false) }
+    var showExportDialog by remember { mutableStateOf(false) }
 
     val navigateToTab: (UbeatTab) -> Unit = { tab ->
         navController.navigate(tab.route) {
@@ -70,6 +73,16 @@ fun UBeatApp(
                         containerColor = MaterialTheme.colorScheme.background
                     ),
                     actions = {
+                        IconButton(onClick = {
+                            viewModel.clearExportStatus()
+                            showExportDialog = true
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.Share,
+                                contentDescription = "Exportar MP3 y compartir",
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        }
                         IconButton(onClick = { showSoundLibrary = true }) {
                             Icon(
                                 imageVector = Icons.Rounded.CloudDownload,
@@ -121,8 +134,25 @@ fun UBeatApp(
                 navController = navController,
                 viewModel = viewModel,
                 onOpenSoundLibrary = { showSoundLibrary = true },
+                onOpenExportDialog = {
+                    viewModel.clearExportStatus()
+                    showExportDialog = true
+                },
                 onNavigateToTab = navigateToTab,
                 modifier = Modifier.padding(innerPadding)
+            )
+        }
+
+        if (showExportDialog) {
+            ExportMp3Dialog(
+                defaultFileName = uiState.projectName,
+                isExporting = uiState.isExportingMp3,
+                exportProgress = uiState.exportProgress,
+                exportedResult = uiState.exportedMp3,
+                exportError = uiState.exportError,
+                onStartExport = viewModel::exportProjectToMp3,
+                onShareWhatsApp = viewModel::shareExportedMp3,
+                onDismiss = { showExportDialog = false }
             )
         }
 

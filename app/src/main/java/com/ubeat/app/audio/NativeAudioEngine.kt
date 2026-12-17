@@ -54,6 +54,18 @@ class NativeAudioEngine {
         return nativeProcessVoice(pcmData, sampleRate, presetId, bpm) ?: pcmData
     }
 
+    fun mp3Open(outputPath: String, sampleRate: Int, bitrateKbps: Int): Long {
+        return if (libraryLoaded) nativeMp3Open(outputPath, sampleRate, bitrateKbps) else 0L
+    }
+
+    fun mp3Write(handle: Long, left: FloatArray, right: FloatArray, frames: Int): Int {
+        return if (libraryLoaded && handle != 0L) nativeMp3Write(handle, left, right, frames) else -1
+    }
+
+    fun mp3Close(handle: Long): Boolean {
+        return if (libraryLoaded && handle != 0L) nativeMp3Close(handle) else false
+    }
+
     private external fun nativeStart(): Boolean
     private external fun nativeStop()
     private external fun nativeSetMaxPolyphony(polyphony: Int)
@@ -70,4 +82,7 @@ class NativeAudioEngine {
         presetId: Int,
         bpm: Float
     ): FloatArray?
+    private external fun nativeMp3Open(outputPath: String, sampleRate: Int, bitrateKbps: Int): Long
+    private external fun nativeMp3Write(handle: Long, left: FloatArray, right: FloatArray, frames: Int): Int
+    private external fun nativeMp3Close(handle: Long): Boolean
 }

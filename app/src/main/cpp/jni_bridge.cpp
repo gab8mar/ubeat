@@ -1,6 +1,8 @@
 #include <jni.h>
+#include <cstdint>
 #include <memory>
 #include "AudioEngine.h"
+#include "Mp3Exporter.h"
 #include "VoiceDsp.h"
 
 namespace {
@@ -150,6 +152,64 @@ Java_com_ubeat_app_audio_NativeAudioEngine_nativeProcessVoice(
         env->SetFloatArrayRegion(outArray, 0, static_cast<jsize>(processed.size()), processed.data());
     }
     return outArray;
+}
+
+JNIEXPORT jlong JNICALL
+Java_com_ubeat_app_audio_NativeAudioEngine_nativeMp3Open(
+    JNIEnv* env,
+    jobject /*thiz*/,
+    jstring outputPath,
+    jint sampleRate,
+    jint bitrateKbps
+) {
+    if (outputPath == nullptr) return 0L;
+    const char* rawPath = env->GetStringUTFChars(outputPath, nullptr);
+    if (rawPath == nullptr) return 0L;
+    void* handle = ubeat::openMp3Encoder(
+        rawPath,
+        static_cast<int>(sampleRate),
+        static_cast<int>(bitrateKbps)
+    );
+    env->ReleaseStringUTFChars(outputPath, rawPath);
+    return reinterpret_cast<jlong>(handle);
+}
+
+JNIEXPORT jint JNICALL
+Java_com_ubeat_app_audio_NativeAudioEngine_nativeMp3Write(
+    JNIEnv* env,
+    jobject /*thiz*/,
+    jlong handle,
+    jfloatArray leftChannel,
+    jfloatArray rightChannel,
+    jint frames
+) {
+    if (handle == 0L || leftChannel == nullptr || rightChannel == nullptr || frames <= 0) {
+        return -1;
+    }
+    jfloat* leftPtr = env->GetFloatArrayElements(leftChannel, nullptr);
+    jfloat* rightPtr = env->GetFloatArrayElements(rightChannel, nullptr);
+    int result = -1;
+    if (leftPtr != nullptr && rightPtr != nullptr) {
+        result = ubeat::writeMp3Float(
+            reinterpret_cast<void*>(handle),
+            leftPtr,
+            rightPtr,
+            static_cast<int>(frames)
+        );
+    }
+    if (leftPtr != nullptr) env->ReleaseFloatArrayElements(leftChannel, leftPtr, JNI_ABORT);
+    if (rightPtr != nullptr) env->ReleaseFloatArrayElements(rightChannel, rightPtr, JNI_ABORT);
+    return static_cast<jint>(result);
+}
+
+JNIEXPORT jboolean JNICALL
+Java_com_ubeat_app_audio_NativeAudioEngine_nativeMp3Close(
+    JNIEnv* /*env*/,
+    jobject /*thiz*/,
+    jlong handle
+) {
+    if (handle == 0L) return JNI_FALSE;
+    return ubeat::closeMp3Encoder(reinterpret_cast<void*>(handle)) ? JNI_TRUE : JNI_FALSE;
 }
 
 }  // extern "C"

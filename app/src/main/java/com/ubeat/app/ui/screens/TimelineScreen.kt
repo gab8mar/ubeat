@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
@@ -87,6 +88,7 @@ fun TimelineScreen(
     onOpenProject: (Long) -> Unit,
     onDeleteProject: (Long) -> Unit,
     onAddInstrumentClick: () -> Unit,
+    onExportMp3Click: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val hasAnySolo = tracks.any { it.isSolo }
@@ -262,12 +264,12 @@ fun TimelineScreen(
             }
         }
 
-        // Barra inferior de transporte del Timeline + Agregar instrumento
+        // Barra inferior de transporte del Timeline + Agregar instrumento + Exportar MP3
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Button(
@@ -277,14 +279,14 @@ fun TimelineScreen(
                     containerColor = MaterialTheme.colorScheme.secondary,
                     contentColor = MaterialTheme.colorScheme.onSecondary
                 ),
-                contentPadding = PaddingValues(horizontal = 18.dp, vertical = 12.dp)
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
             ) {
                 Icon(
                     imageVector = if (isPlayingTimeline) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
                     contentDescription = if (isPlayingTimeline) "Detener canción" else "Reproducir canción"
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = if (isPlayingTimeline) "Stop" else "Play Beat")
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(text = if (isPlayingTimeline) "Stop" else "Play")
             }
 
             OutlinedButton(
@@ -298,8 +300,22 @@ fun TimelineScreen(
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(text = "Instrumento")
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(text = "Pista")
+            }
+
+            Button(
+                onClick = onExportMp3Click,
+                shape = RoundedCornerShape(14.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AudioFile,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(text = "MP3")
             }
         }
     }
@@ -489,7 +505,7 @@ private fun TimelineTrackRow(
                 for (bar in 0 until TIMELINE_BARS) {
                     val blockIdx = track.blocks.indexOfFirst { bar in it }
                     val hasBlock = blockIdx >= 0
-                    val isSelected = blockIdx == selectedBlockIndex && selectedBlockIndex != null
+                    val isSelected = selectedBlockIndex != null && blockIdx == selectedBlockIndex
                     val isPlayhead = bar == currentBar
 
                     Box(
