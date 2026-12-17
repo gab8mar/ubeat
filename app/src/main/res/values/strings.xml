@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ubeat</string>
+    <string name="nav_selector">Instrumentos</string>
+    <string name="nav_editor">Editor</string>
+    <string name="nav_timeline">Timeline</string>
+    <string name="cd_ubeat_logo">Logo de ubeat</string>
+    <string name="cd_theme_toggle">Cambiar tema visual</string>
+    <string name="theme_mode_system">Tema: Sistema</string>
+    <string name="theme_mode_light">Tema: Claro</string>
+    <string name="theme_mode_dark">Tema: Oscuro</string>
+</resources>

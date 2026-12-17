@@ -1,0 +1,50 @@
+package com.ubeat.app
+
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import com.ubeat.app.ui.theme.ThemeMode
+import com.ubeat.app.ui.theme.isDarkTheme
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+
+        setContent {
+            var themeModeName by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM.name) }
+            val themeMode = ThemeMode.entries.firstOrNull { it.name == themeModeName }
+                ?: ThemeMode.SYSTEM
+            val darkTheme = isDarkTheme(themeMode)
+
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        Color.TRANSPARENT,
+                        Color.TRANSPARENT
+                    ) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        Color.argb(0xE6, 0xFF, 0xFF, 0xFF),
+                        Color.argb(0x80, 0x0B, 0x11, 0x20)
+                    ) { darkTheme }
+                )
+                onDispose {}
+            }
+
+            UBeatApp(
+                themeMode = themeMode,
+                onCycleThemeMode = {
+                    themeModeName = themeMode.next().name
+                }
+            )
+        }
+    }
+}
