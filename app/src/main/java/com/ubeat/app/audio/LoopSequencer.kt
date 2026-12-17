@@ -10,10 +10,19 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
+enum class PlaybackSource {
+    NONE,
+    LOOP_EDITOR,
+    TIMELINE
+}
+
 class LoopSequencer {
 
     private val _isPlaying = MutableStateFlow(false)
     val isPlaying: StateFlow<Boolean> = _isPlaying.asStateFlow()
+
+    private val _playbackSource = MutableStateFlow(PlaybackSource.NONE)
+    val playbackSource: StateFlow<PlaybackSource> = _playbackSource.asStateFlow()
 
     private val _currentStep = MutableStateFlow(-1)
     val currentStep: StateFlow<Int> = _currentStep.asStateFlow()
@@ -32,7 +41,35 @@ class LoopSequencer {
         stepCountProvider: () -> Int,
         onStep: (step: Int) -> Unit
     ) {
+        startClock(
+            scope = scope,
+            source = PlaybackSource.LOOP_EDITOR,
+            stepCountProvider = stepCountProvider,
+            onStep = onStep
+        )
+    }
+
+    fun startTimeline(
+        scope: CoroutineScope,
+        totalStepsProvider: () -> Int,
+        onStep: (step: Int) -> Unit
+    ) {
+        startClock(
+            scope = scope,
+            source = PlaybackSource.TIMELINE,
+            stepCountProvider = totalStepsProvider,
+            onStep = onStep
+        )
+    }
+
+    private fun startClock(
+        scope: CoroutineScope,
+        source: PlaybackSource,
+        stepCountProvider: () -> Int,
+        onStep: (step: Int) -> Unit
+    ) {
         stop(resetStep = false)
+        _playbackSource.value = source
         _isPlaying.value = true
         playbackJob = scope.launch(Dispatchers.Default) {
             var step = 0
@@ -63,6 +100,7 @@ class LoopSequencer {
         playbackJob?.cancel()
         playbackJob = null
         _isPlaying.value = false
+        _playbackSource.value = PlaybackSource.NONE
         if (resetStep) {
             _currentStep.value = -1
         }

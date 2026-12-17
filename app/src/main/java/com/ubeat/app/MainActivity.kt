@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
 
     private val audioController = AudioController()
     private val viewModel: UbeatViewModel by viewModels {
-        UbeatViewModel.Factory(audioController)
+        UbeatViewModel.Factory(applicationContext, audioController)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
