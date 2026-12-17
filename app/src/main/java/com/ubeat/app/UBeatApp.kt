@@ -16,20 +16,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.ubeat.app.audio.AudioController
-import com.ubeat.app.model.EditorMode
-import com.ubeat.app.model.InstrumentCategory
 import com.ubeat.app.ui.components.UBeatWordmark
 import com.ubeat.app.ui.navigation.UbeatNavHost
 import com.ubeat.app.ui.navigation.UbeatTab
@@ -39,22 +32,13 @@ import com.ubeat.app.ui.theme.UBeatTheme
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UBeatApp(
-    audioController: AudioController,
+    viewModel: UbeatViewModel,
     themeMode: ThemeMode,
     onCycleThemeMode: () -> Unit
 ) {
-    val audioReady by audioController.isReady.collectAsState()
-    val backendLabel by audioController.backendLabel.collectAsState()
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
-
-    var selectedInstrumentId by rememberSaveable { mutableStateOf(InstrumentCategory.DRUMS.id) }
-    var editorModeName by rememberSaveable { mutableStateOf(EditorMode.STEP_SEQUENCER.name) }
-
-    val selectedInstrument = InstrumentCategory.fromId(selectedInstrumentId)
-    val editorMode = EditorMode.entries.firstOrNull { it.name == editorModeName }
-        ?: EditorMode.STEP_SEQUENCER
 
     val navigateToTab: (UbeatTab) -> Unit = { tab ->
         navController.navigate(tab.route) {
@@ -118,18 +102,7 @@ fun UBeatApp(
         ) { innerPadding ->
             UbeatNavHost(
                 navController = navController,
-                audioController = audioController,
-                audioStatusLabel = if (audioReady) "$backendLabel listo" else "Cargando audio...",
-                selectedInstrument = selectedInstrument,
-                editorMode = editorMode,
-                onInstrumentSelected = { instrument ->
-                    selectedInstrumentId = instrument.id
-                    editorModeName = instrument.defaultEditorMode.name
-                    audioController.previewInstrument(instrument)
-                },
-                onEditorModeChanged = { mode ->
-                    editorModeName = mode.name
-                },
+                viewModel = viewModel,
                 onNavigateToTab = navigateToTab,
                 modifier = Modifier.padding(innerPadding)
             )
