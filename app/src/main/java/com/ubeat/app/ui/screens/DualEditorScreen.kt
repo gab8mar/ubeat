@@ -48,8 +48,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ubeat.app.model.EditorMode
+import com.ubeat.app.model.InstrumentCategory
 import com.ubeat.app.model.InstrumentLoop
 import com.ubeat.app.model.MusicalScale
+import com.ubeat.app.model.VocalPreset
 import com.ubeat.app.model.isBlackKey
 import com.ubeat.app.model.midiNoteName
 
@@ -76,6 +78,16 @@ fun DualEditorScreen(
     onTogglePlayStop: () -> Unit,
     onChangeInstrument: () -> Unit,
     onGoToTimeline: () -> Unit,
+    isRecordingVoice: Boolean = false,
+    recordingAmplitude: Float = 0f,
+    recordingSeconds: Int = 0,
+    hasRecordedVocal: Boolean = false,
+    activeVocalPreset: VocalPreset = VocalPreset.NONE,
+    voiceStatusMessage: String? = null,
+    onStartVoiceRecording: () -> Unit = {},
+    onStopVoiceRecording: () -> Unit = {},
+    onPreviewVocalTake: () -> Unit = {},
+    onSelectVocalPreset: (VocalPreset) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -181,6 +193,22 @@ fun DualEditorScreen(
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.width(38.dp),
                 textAlign = TextAlign.End
+            )
+        }
+
+        if (loop.instrument == InstrumentCategory.VOCALS) {
+            VoiceStudioSection(
+                isRecording = isRecordingVoice,
+                recordingAmplitude = recordingAmplitude,
+                recordingSeconds = recordingSeconds,
+                hasRecordedTake = hasRecordedVocal,
+                activePreset = activeVocalPreset,
+                statusMessage = voiceStatusMessage,
+                onStartRecording = onStartVoiceRecording,
+                onStopRecording = onStopVoiceRecording,
+                onPreviewTake = onPreviewVocalTake,
+                onSelectPreset = onSelectVocalPreset,
+                modifier = Modifier.padding(bottom = 8.dp)
             )
         }
 

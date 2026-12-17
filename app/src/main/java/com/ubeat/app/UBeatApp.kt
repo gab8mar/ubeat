@@ -3,6 +3,7 @@ package com.ubeat.app
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -16,7 +17,11 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -26,6 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import com.ubeat.app.ui.components.UBeatWordmark
 import com.ubeat.app.ui.navigation.UbeatNavHost
 import com.ubeat.app.ui.navigation.UbeatTab
+import com.ubeat.app.ui.screens.SoundLibraryDialog
 import com.ubeat.app.ui.theme.ThemeMode
 import com.ubeat.app.ui.theme.UBeatTheme
 
@@ -39,6 +45,10 @@ fun UBeatApp(
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
+
+    val uiState by viewModel.uiState.collectAsState()
+    val downloadedPacks by viewModel.downloadedPacks.collectAsState()
+    var showSoundLibrary by remember { mutableStateOf(false) }
 
     val navigateToTab: (UbeatTab) -> Unit = { tab ->
         navController.navigate(tab.route) {
@@ -60,6 +70,13 @@ fun UBeatApp(
                         containerColor = MaterialTheme.colorScheme.background
                     ),
                     actions = {
+                        IconButton(onClick = { showSoundLibrary = true }) {
+                            Icon(
+                                imageVector = Icons.Rounded.CloudDownload,
+                                contentDescription = "Librería gratuita de sonidos",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                         val (icon, labelRes) = when (themeMode) {
                             ThemeMode.SYSTEM -> Icons.Rounded.BrightnessAuto to R.string.theme_mode_system
                             ThemeMode.LIGHT -> Icons.Rounded.LightMode to R.string.theme_mode_light
@@ -103,8 +120,24 @@ fun UBeatApp(
             UbeatNavHost(
                 navController = navController,
                 viewModel = viewModel,
+                onOpenSoundLibrary = { showSoundLibrary = true },
                 onNavigateToTab = navigateToTab,
                 modifier = Modifier.padding(innerPadding)
+            )
+        }
+
+        if (showSoundLibrary) {
+            SoundLibraryDialog(
+                catalogItems = uiState.catalogItems,
+                downloadedPacks = downloadedPacks,
+                isLoadingCatalog = uiState.isLoadingCatalog,
+                downloadingPackId = uiState.downloadingPackId,
+                statusMessage = uiState.cloudStatusMessage,
+                onRefresh = viewModel::refreshSoundCatalog,
+                onDownloadPack = viewModel::downloadCatalogPack,
+                onApplyPack = viewModel::applyDownloadedPack,
+                onDeletePack = viewModel::deleteDownloadedPack,
+                onDismiss = { showSoundLibrary = false }
             )
         }
     }
