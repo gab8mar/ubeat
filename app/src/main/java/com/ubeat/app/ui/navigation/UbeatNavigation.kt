@@ -15,6 +15,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.ubeat.app.R
 import com.ubeat.app.UbeatViewModel
+import com.ubeat.app.audio.PlaybackSource
 import com.ubeat.app.ui.screens.DualEditorScreen
 import com.ubeat.app.ui.screens.InstrumentSelectorScreen
 import com.ubeat.app.ui.screens.TimelineScreen
@@ -49,7 +50,9 @@ fun UbeatNavHost(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val recentProjects by viewModel.recentProjects.collectAsState()
     val isPlaying by viewModel.isPlaying.collectAsState()
+    val playbackSource by viewModel.playbackSource.collectAsState()
     val currentStep by viewModel.currentStep.collectAsState()
     val audioReady by viewModel.audioReady.collectAsState()
     val backendLabel by viewModel.backendLabel.collectAsState()
@@ -68,10 +71,20 @@ fun UbeatNavHost(
             InstrumentSelectorScreen(
                 selectedInstrument = uiState.selectedInstrument,
                 activeInstruments = activeInstruments,
+                currentProjectId = uiState.projectId,
+                recentProjects = recentProjects,
                 onPreviewInstrument = viewModel::previewInstrument,
                 onInstrumentSelected = { instrument ->
                     viewModel.selectInstrument(instrument)
                     onNavigateToTab(UbeatTab.EDITOR)
+                },
+                onOpenProject = { projectId ->
+                    viewModel.openProject(projectId)
+                    onNavigateToTab(UbeatTab.TIMELINE)
+                },
+                onCreateNewProject = {
+                    viewModel.createNewProject("Beat ${recentProjects.size + 1}")
+                    onNavigateToTab(UbeatTab.TIMELINE)
                 }
             )
         }
@@ -80,8 +93,8 @@ fun UbeatNavHost(
                 loop = uiState.currentLoop,
                 editorMode = uiState.editorMode,
                 bpm = uiState.bpm,
-                isPlaying = isPlaying,
-                currentStep = currentStep,
+                isPlaying = isPlaying && playbackSource == PlaybackSource.LOOP_EDITOR,
+                currentStep = if (playbackSource == PlaybackSource.LOOP_EDITOR) currentStep else -1,
                 selectedScale = uiState.selectedScale,
                 noteDurationSteps = uiState.noteDurationSteps,
                 audioStatusLabel = audioStatusLabel,
@@ -95,13 +108,35 @@ fun UbeatNavHost(
                 onScaleSelected = viewModel::selectScale,
                 onNoteDurationChanged = viewModel::setNoteDurationSteps,
                 onClearLoop = viewModel::clearCurrentLoop,
-                onTogglePlayStop = viewModel::togglePlayStop,
+                onTogglePlayStop = viewModel::toggleEditorPlayStop,
                 onChangeInstrument = { onNavigateToTab(UbeatTab.SELECTOR) },
                 onGoToTimeline = { onNavigateToTab(UbeatTab.TIMELINE) }
             )
         }
         composable(UbeatTab.TIMELINE.route) {
             TimelineScreen(
+                projectName = uiState.projectName,
+                projectId = uiState.projectId,
+                bpm = uiState.bpm,
+                tracks = uiState.timelineTracks,
+                recentProjects = recentProjects,
+                isPlayingTimeline = isPlaying && playbackSource == PlaybackSource.TIMELINE,
+                timelineStep = if (playbackSource == PlaybackSource.TIMELINE) currentStep else -1,
+                onToggleMute = viewModel::toggleTrackMute,
+                onToggleSolo = viewModel::toggleTrackSolo,
+                onAddBlock = viewModel::addTimelineBlock,
+                onMoveBlock = viewModel::moveTimelineBlock,
+                onDuplicateBlock = viewModel::duplicateTimelineBlock,
+                onRemoveBlock = viewModel::removeTimelineBlock,
+                onEditTrackInstrument = { instrument ->
+                    viewModel.selectInstrument(instrument)
+                    onNavigateToTab(UbeatTab.EDITOR)
+                },
+                onTogglePlayStop = viewModel::toggleTimelinePlayStop,
+                onRenameProject = viewModel::renameCurrentProject,
+                onCreateProject = viewModel::createNewProject,
+                onOpenProject = viewModel::openProject,
+                onDeleteProject = viewModel::deleteProject,
                 onAddInstrumentClick = { onNavigateToTab(UbeatTab.SELECTOR) }
             )
         }
