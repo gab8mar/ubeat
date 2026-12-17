@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- Diadema / arco coral de la "b" detrás de la "U" -->
+    <path
+        android:pathData="M22.5,41 Q23,32.5 31.5,29.5"
+        android:strokeColor="#FF4B4B"
+        android:strokeWidth="4.2"
+        android:strokeLineCap="round" />
+
+    <!-- Letra "U" azul vibrante gruesa y redondeada -->
+    <path
+        android:pathData="M35.2,20 L35.2,58.5 C35.2,74 44.5,81.5 57.85,81.5 C71.2,81.5 80.5,74 80.5,58.5 L80.5,20"
+        android:strokeColor="#1D4ED8"
+        android:strokeWidth="14"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+
+    <!-- Halo / recorte blanco alrededor de la copa de la "b" -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M23.2,37.3 A11.5,11.5 0 1,0 23.2,60.3 A11.5,11.5 0 1,0 23.2,37.3 Z" />
+
+    <!-- Letra "b" roja coral acoplada al costado izquierdo -->
+    <path
+        android:pathData="M16.5,33.5 L16.5,48.8"
+        android:strokeColor="#FF4B4B"
+        android:strokeWidth="4.4"
+        android:strokeLineCap="round" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M23.2,42.1 A6.7,6.7 0 1,0 23.2,55.5 A6.7,6.7 0 1,0 23.2,42.1 Z"
+        android:strokeColor="#FF4B4B"
+        android:strokeWidth="4.4" />
+
+    <!-- Onda acústica blanca curva dentro del trazo izquierdo de la "U" -->
+    <path
+        android:pathData="M36.5,42 Q39.8,48.8 36.5,55.6"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round" />
+
+    <!-- Rostro sonriendo en navy dentro de la "U" -->
+    <path
+        android:pathData="M47.1,47.5 Q50.2,42.2 53.3,47.5"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+
+    <path
+        android:pathData="M62.4,47.5 Q65.5,42.2 68.6,47.5"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+
+    <path
+        android:pathData="M52.0,54.5 Q57.85,61.8 63.7,54.5"
+        android:strokeColor="#0F172A"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round" />
+
+</vector>
