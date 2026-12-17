@@ -22,25 +22,24 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.ViewTimeline
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,45 +48,42 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.ubeat.app.model.EditorMode
-import com.ubeat.app.model.InstrumentCategory
-
-private val StepLaneLabels = listOf("Golpe 1", "Golpe 2", "Golpe 3", "Golpe 4")
-private val PianoNotes = listOf(
-    "C5" to false,
-    "B4" to false,
-    "A#4" to true,
-    "A4" to false,
-    "G#4" to true,
-    "G4" to false,
-    "F#4" to true,
-    "F4" to false,
-    "E4" to false,
-    "D#4" to true,
-    "D4" to false,
-    "C#4" to true,
-    "C4" to false
-)
+import com.ubeat.app.model.InstrumentLoop
+import com.ubeat.app.model.MusicalScale
+import com.ubeat.app.model.isBlackKey
+import com.ubeat.app.model.midiNoteName
 
 @Composable
 fun DualEditorScreen(
-    selectedInstrument: InstrumentCategory,
+    loop: InstrumentLoop,
     editorMode: EditorMode,
+    bpm: Int,
+    isPlaying: Boolean,
+    currentStep: Int,
+    selectedScale: MusicalScale,
+    noteDurationSteps: Int,
     audioStatusLabel: String,
-    onTriggerPreviewNote: (midiNote: Int, lane: Int) -> Unit,
     onEditorModeChanged: (EditorMode) -> Unit,
+    onStepCountChanged: (Int) -> Unit,
+    onToggleStep: (lane: Int, step: Int) -> Unit,
+    onTogglePianoNote: (midiNote: Int, startStep: Int) -> Unit,
+    onPreviewMidiNote: (midiNote: Int, lane: Int) -> Unit,
+    onVolumeChanged: (Float) -> Unit,
+    onBpmChanged: (Int) -> Unit,
+    onScaleSelected: (MusicalScale) -> Unit,
+    onNoteDurationChanged: (Int) -> Unit,
+    onClearLoop: () -> Unit,
+    onTogglePlayStop: () -> Unit,
     onChangeInstrument: () -> Unit,
     onGoToTimeline: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var stepCount by remember { mutableIntStateOf(16) }
-    var isPlayingPreview by remember { mutableStateOf(false) }
-
     Column(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp)
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         // Barra de contexto superior
         Row(
@@ -97,14 +93,14 @@ fun DualEditorScreen(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Surface(
                     shape = RoundedCornerShape(50),
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Text(
-                        text = selectedInstrument.displayName,
+                        text = loop.instrument.displayName,
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -124,20 +120,36 @@ fun DualEditorScreen(
                 }
             }
 
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.surfaceVariant
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text(
-                    text = audioStatusLabel,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                )
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceVariant
+                ) {
+                    Text(
+                        text = audioStatusLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+                IconButton(
+                    onClick = onClearLoop,
+                    modifier = Modifier.size(32.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.DeleteOutline,
+                        contentDescription = "Limpiar loop",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(6.dp))
 
         // Conmutador visible de dos pestañas: Cuadritos / Piano Roll
         EditorModeSwitcher(
@@ -145,7 +157,32 @@ fun DualEditorScreen(
             onModeSelected = onEditorModeChanged
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Control compacto de volumen del instrumento
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Volumen",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Slider(
+                value = loop.volume,
+                onValueChange = onVolumeChanged,
+                modifier = Modifier.weight(1f)
+            )
+            Text(
+                text = "${(loop.volume * 100).toInt()}%",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.width(38.dp),
+                textAlign = TextAlign.End
+            )
+        }
 
         // Área principal del editor
         Box(
@@ -154,31 +191,38 @@ fun DualEditorScreen(
                 .fillMaxWidth()
         ) {
             when (editorMode) {
-                EditorMode.STEP_SEQUENCER -> StepSequencerPreview(
-                    stepCount = stepCount,
-                    onStepCountChange = { stepCount = it },
-                    onStepActivated = { lane ->
-                        onTriggerPreviewNote(60, lane)
-                    }
+                EditorMode.STEP_SEQUENCER -> StepSequencerEditor(
+                    loop = loop,
+                    currentStep = currentStep,
+                    onStepCountChange = onStepCountChanged,
+                    onToggleStep = onToggleStep,
+                    onPreviewLane = { lane -> onPreviewMidiNote(60, lane) }
                 )
 
-                EditorMode.PIANO_ROLL -> PianoRollPreview(
-                    onNotePreview = { midiNote ->
-                        onTriggerPreviewNote(midiNote, 0)
-                    }
+                EditorMode.PIANO_ROLL -> PianoRollEditor(
+                    loop = loop,
+                    currentStep = currentStep,
+                    selectedScale = selectedScale,
+                    noteDurationSteps = noteDurationSteps,
+                    onScaleSelected = onScaleSelected,
+                    onNoteDurationChanged = onNoteDurationChanged,
+                    onTogglePianoNote = onTogglePianoNote,
+                    onPreviewKey = { midi -> onPreviewMidiNote(midi, 0) }
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
-        // Barra inferior de transporte
+        // Barra inferior de transporte real
         TransportBar(
-            isPlaying = isPlayingPreview,
-            onTogglePlay = { isPlayingPreview = !isPlayingPreview },
+            bpm = bpm,
+            isPlaying = isPlaying,
+            onBpmChanged = onBpmChanged,
+            onTogglePlay = onTogglePlayStop,
             onGoToTimeline = onGoToTimeline
         )
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(10.dp))
     }
 }
 
@@ -218,7 +262,7 @@ private fun EditorModeSwitcher(
                             MaterialTheme.colorScheme.onSurfaceVariant
                         },
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 10.dp)
+                        modifier = Modifier.padding(vertical = 9.dp)
                     )
                 }
             }
@@ -227,27 +271,14 @@ private fun EditorModeSwitcher(
 }
 
 @Composable
-private fun StepSequencerPreview(
-    stepCount: Int,
+private fun StepSequencerEditor(
+    loop: InstrumentLoop,
+    currentStep: Int,
     onStepCountChange: (Int) -> Unit,
-    onStepActivated: (Int) -> Unit
+    onToggleStep: (lane: Int, step: Int) -> Unit,
+    onPreviewLane: (lane: Int) -> Unit
 ) {
-    val grid = remember {
-        mutableStateListOf<MutableList<Boolean>>().apply {
-            repeat(StepLaneLabels.size) { row ->
-                add(
-                    MutableList(32) { col ->
-                        when (row) {
-                            0 -> col % 4 == 0
-                            1 -> col % 8 == 4
-                            2 -> col % 2 == 0
-                            else -> false
-                        }
-                    }
-                )
-            }
-        }
-    }
+    val laneLabels = loop.instrument.stepLaneLabels()
     val horizontalScroll = rememberScrollState()
 
     Surface(
@@ -274,7 +305,7 @@ private fun StepSequencerPreview(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(16, 32).forEach { count ->
-                        val active = stepCount == count
+                        val active = loop.stepCount == count
                         Surface(
                             shape = RoundedCornerShape(50),
                             color = if (active) {
@@ -307,56 +338,65 @@ private fun StepSequencerPreview(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                StepLaneLabels.forEachIndexed { rowIndex, label ->
+                laneLabels.forEachIndexed { rowIndex, label ->
+                    val activeSet = loop.activeSteps[rowIndex].orEmpty()
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.width(56.dp)
-                        )
+                        Surface(
+                            modifier = Modifier
+                                .width(64.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onPreviewLane(rowIndex) },
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant
+                        ) {
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)
+                            )
+                        }
 
                         Row(
                             modifier = Modifier.horizontalScroll(horizontalScroll),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            for (step in 0 until stepCount) {
-                                val isActive = grid[rowIndex][step]
+                            for (step in 0 until loop.stepCount) {
+                                val isActive = step in activeSet
+                                val isCurrentPlayhead = currentStep == step
                                 val isBeatStart = step % 4 == 0
                                 val activeColor = if (rowIndex % 2 == 1) {
                                     MaterialTheme.colorScheme.secondary
                                 } else {
                                     MaterialTheme.colorScheme.primary
                                 }
-                                val inactiveBg = if (isBeatStart) {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                } else {
-                                    MaterialTheme.colorScheme.background
+                                val inactiveBg = when {
+                                    isCurrentPlayhead -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
+                                    isBeatStart -> MaterialTheme.colorScheme.surfaceVariant
+                                    else -> MaterialTheme.colorScheme.background
+                                }
+                                val borderColor = when {
+                                    isCurrentPlayhead -> MaterialTheme.colorScheme.secondary
+                                    isActive -> activeColor
+                                    else -> MaterialTheme.colorScheme.outlineVariant
                                 }
 
                                 Box(
                                     modifier = Modifier
-                                        .size(width = 34.dp, height = 42.dp)
+                                        .size(width = 36.dp, height = 44.dp)
                                         .clip(RoundedCornerShape(8.dp))
                                         .background(if (isActive) activeColor else inactiveBg)
                                         .border(
-                                            width = 1.dp,
-                                            color = if (isActive) {
-                                                activeColor
-                                            } else {
-                                                MaterialTheme.colorScheme.outlineVariant
-                                            },
+                                            width = if (isCurrentPlayhead) 2.dp else 1.dp,
+                                            color = borderColor,
                                             shape = RoundedCornerShape(8.dp)
                                         )
-                                        .clickable {
-                                            val next = !isActive
-                                            grid[rowIndex][step] = next
-                                            if (next) onStepActivated(rowIndex)
-                                        },
+                                        .clickable { onToggleStep(rowIndex, step) },
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (isBeatStart) {
@@ -381,23 +421,17 @@ private fun StepSequencerPreview(
 }
 
 @Composable
-private fun PianoRollPreview(
-    onNotePreview: (Int) -> Unit
+private fun PianoRollEditor(
+    loop: InstrumentLoop,
+    currentStep: Int,
+    selectedScale: MusicalScale,
+    noteDurationSteps: Int,
+    onScaleSelected: (MusicalScale) -> Unit,
+    onNoteDurationChanged: (Int) -> Unit,
+    onTogglePianoNote: (midiNote: Int, startStep: Int) -> Unit,
+    onPreviewKey: (midiNote: Int) -> Unit
 ) {
-    val activeNotes = remember {
-        mutableStateListOf<MutableList<Boolean>>().apply {
-            repeat(PianoNotes.size) { row ->
-                add(
-                    MutableList(16) { col ->
-                        (row == 12 && col == 0) ||
-                            (row == 8 && col == 4) ||
-                            (row == 5 && col == 8) ||
-                            (row == 0 && col == 12)
-                    }
-                )
-            }
-        }
-    }
+    val midiRows = loop.instrument.pianoRollMidiNotesDescending()
     val horizontalScroll = rememberScrollState()
 
     Surface(
@@ -409,29 +443,67 @@ private fun PianoRollPreview(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            // Selector de escala y duración de nota
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Piano Roll táctil",
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Text(
-                        text = "Escala: Do Mayor",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                    )
+                MusicalScale.entries.forEach { scale ->
+                    val active = scale == selectedScale
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (active) {
+                            MaterialTheme.colorScheme.primaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { onScaleSelected(scale) }
+                    ) {
+                        Text(
+                            text = scale.displayName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active) {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                listOf(1, 2, 4).forEach { dur ->
+                    val active = noteDurationSteps == dur
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (active) {
+                            MaterialTheme.colorScheme.secondaryContainer
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { onNoteDurationChanged(dur) }
+                    ) {
+                        Text(
+                            text = "${dur}x",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = if (active) {
+                                MaterialTheme.colorScheme.onSecondaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
+                        )
+                    }
                 }
             }
 
@@ -441,7 +513,11 @@ private fun PianoRollPreview(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                PianoNotes.forEachIndexed { rowIndex, (noteName, isSharp) ->
+                midiRows.forEach { midiNote ->
+                    val sharp = isBlackKey(midiNote)
+                    val inScale = selectedScale.containsMidi(midiNote)
+                    val rowNotes = loop.pianoNotes.filter { it.midiNote == midiNote }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -450,28 +526,27 @@ private fun PianoRollPreview(
                         Surface(
                             modifier = Modifier
                                 .width(52.dp)
-                                .clickable {
-                                    onNotePreview(72 - rowIndex)
-                                },
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { onPreviewKey(midiNote) },
                             shape = RoundedCornerShape(6.dp),
-                            color = if (isSharp) {
-                                MaterialTheme.colorScheme.onSurface
-                            } else {
-                                MaterialTheme.colorScheme.surfaceVariant
+                            color = when {
+                                sharp -> MaterialTheme.colorScheme.onSurface
+                                inScale -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                                else -> MaterialTheme.colorScheme.surfaceVariant
                             },
                             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
                             Text(
-                                text = noteName,
+                                text = midiNoteName(midiNote),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (isSharp) {
+                                color = if (sharp) {
                                     MaterialTheme.colorScheme.surface
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 },
                                 textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(vertical = 7.dp)
+                                modifier = Modifier.padding(vertical = 6.dp)
                             )
                         }
 
@@ -479,34 +554,50 @@ private fun PianoRollPreview(
                             modifier = Modifier.horizontalScroll(horizontalScroll),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            for (step in 0 until 16) {
-                                val selected = activeNotes[rowIndex][step]
+                            for (step in 0 until loop.stepCount) {
+                                val noteCovering = rowNotes.firstOrNull {
+                                    step in it.startStep until (it.startStep + it.durationSteps)
+                                }
+                                val isNoteHead = noteCovering?.startStep == step
+                                val isPlayhead = currentStep == step
+
                                 val cellBg = when {
-                                    selected -> MaterialTheme.colorScheme.primary
-                                    isSharp -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                    noteCovering != null -> MaterialTheme.colorScheme.primary
+                                    isPlayhead -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
+                                    !inScale -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+                                    sharp -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f)
                                     else -> MaterialTheme.colorScheme.background
                                 }
 
                                 Box(
                                     modifier = Modifier
-                                        .size(width = 34.dp, height = 28.dp)
+                                        .size(width = 34.dp, height = 26.dp)
                                         .clip(RoundedCornerShape(6.dp))
                                         .background(cellBg)
                                         .border(
-                                            width = 1.dp,
-                                            color = if (selected) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                MaterialTheme.colorScheme.outlineVariant
+                                            width = if (isPlayhead) 1.5.dp else 1.dp,
+                                            color = when {
+                                                isPlayhead -> MaterialTheme.colorScheme.secondary
+                                                noteCovering != null -> MaterialTheme.colorScheme.primary
+                                                else -> MaterialTheme.colorScheme.outlineVariant
                                             },
                                             shape = RoundedCornerShape(6.dp)
                                         )
                                         .clickable {
-                                            val next = !selected
-                                            activeNotes[rowIndex][step] = next
-                                            if (next) onNotePreview(72 - rowIndex)
-                                        }
-                                )
+                                            val targetStart = noteCovering?.startStep ?: step
+                                            onTogglePianoNote(midiNote, targetStart)
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (isNoteHead) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(5.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.onPrimary)
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -518,7 +609,9 @@ private fun PianoRollPreview(
 
 @Composable
 private fun TransportBar(
+    bpm: Int,
     isPlaying: Boolean,
+    onBpmChanged: (Int) -> Unit,
     onTogglePlay: () -> Unit,
     onGoToTimeline: () -> Unit
 ) {
@@ -531,55 +624,75 @@ private fun TransportBar(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            Button(
+                onClick = onTogglePlay,
+                shape = CircleShape,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                ),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
             ) {
-                Button(
-                    onClick = onTogglePlay,
-                    shape = CircleShape,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary,
-                        contentColor = MaterialTheme.colorScheme.onSecondary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                        contentDescription = if (isPlaying) "Detener" else "Reproducir"
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(text = if (isPlaying) "Stop" else "Play")
-                }
+                Icon(
+                    imageVector = if (isPlaying) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                    contentDescription = if (isPlaying) "Detener" else "Reproducir"
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(text = if (isPlaying) "Stop" else "Play")
+            }
 
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.surfaceVariant
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                 ) {
+                    IconButton(
+                        onClick = { onBpmChanged(bpm - 5) },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Remove,
+                            contentDescription = "Bajar BPM",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                     Text(
-                        text = "120 BPM",
+                        text = "$bpm BPM",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    IconButton(
+                        onClick = { onBpmChanged(bpm + 5) },
+                        modifier = Modifier.size(30.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = "Subir BPM",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
                 }
             }
 
             OutlinedButton(
                 onClick = onGoToTimeline,
                 shape = RoundedCornerShape(50),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ViewTimeline,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp)
                 )
-                Spacer(modifier = Modifier.width(6.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(text = "Timeline")
             }
         }

@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +21,9 @@ import com.ubeat.app.ui.theme.isDarkTheme
 class MainActivity : ComponentActivity() {
 
     private val audioController = AudioController()
+    private val viewModel: UbeatViewModel by viewModels {
+        UbeatViewModel.Factory(audioController)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -29,7 +33,10 @@ class MainActivity : ComponentActivity() {
             LifecycleEventObserver { _, event ->
                 when (event) {
                     Lifecycle.Event.ON_START -> audioController.start(applicationContext)
-                    Lifecycle.Event.ON_STOP -> audioController.stop()
+                    Lifecycle.Event.ON_STOP -> {
+                        viewModel.stopPlayback()
+                        audioController.stop()
+                    }
                     else -> Unit
                 }
             }
@@ -56,7 +63,7 @@ class MainActivity : ComponentActivity() {
             }
 
             UBeatApp(
-                audioController = audioController,
+                viewModel = viewModel,
                 themeMode = themeMode,
                 onCycleThemeMode = {
                     themeModeName = themeMode.next().name
