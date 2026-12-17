@@ -12,6 +12,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.ubeat.app.R
+import com.ubeat.app.audio.AudioController
 import com.ubeat.app.model.EditorMode
 import com.ubeat.app.model.InstrumentCategory
 import com.ubeat.app.ui.screens.DualEditorScreen
@@ -43,6 +44,8 @@ enum class UbeatTab(
 @Composable
 fun UbeatNavHost(
     navController: NavHostController,
+    audioController: AudioController,
+    audioStatusLabel: String,
     selectedInstrument: InstrumentCategory,
     editorMode: EditorMode,
     onInstrumentSelected: (InstrumentCategory) -> Unit,
@@ -58,6 +61,9 @@ fun UbeatNavHost(
         composable(UbeatTab.SELECTOR.route) {
             InstrumentSelectorScreen(
                 selectedInstrument = selectedInstrument,
+                onPreviewInstrument = { instrument ->
+                    audioController.previewInstrument(instrument)
+                },
                 onInstrumentSelected = { instrument ->
                     onInstrumentSelected(instrument)
                     onNavigateToTab(UbeatTab.EDITOR)
@@ -68,6 +74,15 @@ fun UbeatNavHost(
             DualEditorScreen(
                 selectedInstrument = selectedInstrument,
                 editorMode = editorMode,
+                audioStatusLabel = audioStatusLabel,
+                onTriggerPreviewNote = { midiNote, lane ->
+                    audioController.trigger(
+                        category = selectedInstrument,
+                        midiNote = midiNote,
+                        velocity = 0.9f,
+                        lane = lane
+                    )
+                },
                 onEditorModeChanged = onEditorModeChanged,
                 onChangeInstrument = { onNavigateToTab(UbeatTab.SELECTOR) },
                 onGoToTimeline = { onNavigateToTab(UbeatTab.TIMELINE) }

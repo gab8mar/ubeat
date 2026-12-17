@@ -11,13 +11,29 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import com.ubeat.app.audio.AudioController
 import com.ubeat.app.ui.theme.ThemeMode
 import com.ubeat.app.ui.theme.isDarkTheme
 
 class MainActivity : ComponentActivity() {
+
+    private val audioController = AudioController()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        lifecycle.addObserver(
+            LifecycleEventObserver { _, event ->
+                when (event) {
+                    Lifecycle.Event.ON_START -> audioController.start(applicationContext)
+                    Lifecycle.Event.ON_STOP -> audioController.stop()
+                    else -> Unit
+                }
+            }
+        )
 
         setContent {
             var themeModeName by rememberSaveable { mutableStateOf(ThemeMode.SYSTEM.name) }
@@ -40,6 +56,7 @@ class MainActivity : ComponentActivity() {
             }
 
             UBeatApp(
+                audioController = audioController,
                 themeMode = themeMode,
                 onCycleThemeMode = {
                     themeModeName = themeMode.next().name
