@@ -18,6 +18,10 @@ import com.ubeat.app.data.cloud.CatalogPackItem
 import com.ubeat.app.data.cloud.SoundCatalogManager
 import com.ubeat.app.data.entity.DownloadedPackEntity
 import com.ubeat.app.data.entity.ProjectEntity
+import com.ubeat.app.export.ExportUtils
+import com.ubeat.app.export.ExportedMp3Result
+import com.ubeat.app.export.Mp3ExportManager
+import com.ubeat.app.export.OfflineMixdownEngine
 import com.ubeat.app.model.EditorMode
 import com.ubeat.app.model.InstrumentCategory
 import com.ubeat.app.model.InstrumentLoop
@@ -60,7 +64,11 @@ data class UbeatUiState(
     val catalogItems: List<CatalogPackItem> = emptyList(),
     val isLoadingCatalog: Boolean = false,
     val downloadingPackId: String? = null,
-    val cloudStatusMessage: String? = null
+    val cloudStatusMessage: String? = null,
+    val isExportingMp3: Boolean = false,
+    val exportProgress: Float = 0f,
+    val exportedMp3: ExportedMp3Result? = null,
+    val exportError: String? = null
 ) {
     val currentLoop: InstrumentLoop
         get() = loopsByInstrument[selectedInstrument] ?: InstrumentLoop(selectedInstrument)
@@ -75,6 +83,8 @@ class UbeatViewModel(
     private val sequencer = LoopSequencer()
     private val voiceRecorder = VoiceRecorder()
     private val catalogManager = SoundCatalogManager(appContext, repository, audioController)
+    private val mixdownEngine = OfflineMixdownEngine(audioController)
+    private val exportManager = Mp3ExportManager(appContext)
     private val noteIdGenerator = AtomicLong(1000L)
     private var autosaveJob: Job? = null
     private var rawVocalAudio: DecodedAudio? = null
@@ -432,6 +442,66 @@ class UbeatViewModel(
                 it.copy(cloudStatusMessage = "'${entity.name}' eliminado para liberar espacio.")
             }
         }
+    }
+
+    fun clearExportStatus() {
+        _uiState.update { it.copy(exportProgress = 0f, exportedMp3 = null, exportError = null) }
+    }
+
+    fun exportProjectToMp3(rawName: String, bitrateKbps: Int) {
+        if (_uiState.value.isExportingMp3) return
+        stopPlayback()
+        val safeBitrate = ExportUtils.normalizeBitrate(bitrateKbps)
+        val cacheFile = exportManager.prepareCacheOutputFile(rawName)
+        val snapshot = _uiState.value
+
+        _uiState.update {
+            it.copy(
+                isExportingMp3 = true,
+                exportProgress = 0f,
+                exportedMp3 = null,
+                exportError = null
+            )
+        }
+
+        viewModelScope.launch {
+            val ok = mixdownEngine.renderToMp3(
+                outputFile = cacheFile,
+                bpm = snapshot.bpm,
+                bitrateKbps = safeBitrate,
+                tracks = snapshot.timelineTracks,
+                loopsByInstrument = snapshot.loopsByInstrument,
+                onProgress = { p ->
+                    _uiState.update { it.copy(exportProgress = p) }
+                }
+            )
+            if (!ok || !cacheFile.exists()) {
+                _uiState.update {
+                    it.copy(
+                        isExportingMp3 = false,
+                        exportError = "No se pudo codificar el MP3."
+                    )
+                }
+                return@launch
+            }
+            val displayPath = runCatching {
+                exportManager.saveToMusicFolder(cacheFile)
+            }.getOrElse {
+                cacheFile.absolutePath
+            }
+            _uiState.update {
+                it.copy(
+                    isExportingMp3 = false,
+                    exportProgress = 1f,
+                    exportedMp3 = ExportedMp3Result(cacheFile, displayPath)
+                )
+            }
+        }
+    }
+
+    fun shareExportedMp3() {
+        val file = _uiState.value.exportedMp3?.shareableCacheFile ?: return
+        runCatching { exportManager.shareViaWhatsApp(file) }
     }
 
     // Timeline actions
