@@ -5,6 +5,23 @@ enum class EditorMode(val label: String) {
     PIANO_ROLL("Piano Roll")
 }
 
+enum class VocalPreset(val id: Int, val label: String) {
+    NONE(0, "Original"),
+    REVERB(1, "Reverb"),
+    ECHO_DELAY(2, "Echo / Delay"),
+    AUTOTUNE_PITCH(3, "Autotune / Pitch"),
+    DEEP_VOICE(4, "Voz Grave"),
+    CHIPMUNK(5, "Ardilla"),
+    ROBOT_RADIO(6, "Robot / Radio");
+
+    companion object {
+        fun fromName(name: String?): VocalPreset {
+            if (name.isNullOrBlank()) return NONE
+            return entries.firstOrNull { it.name.equals(name, ignoreCase = true) } ?: NONE
+        }
+    }
+}
+
 enum class MusicalScale(
     val displayName: String,
     private val pitchClasses: Set<Int>

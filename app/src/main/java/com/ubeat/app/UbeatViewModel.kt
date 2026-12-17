@@ -5,11 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.ubeat.app.audio.AudioController
+import com.ubeat.app.audio.DecodedAudio
 import com.ubeat.app.audio.LoopSequencer
 import com.ubeat.app.audio.PlaybackSource
+import com.ubeat.app.audio.SoundSlot
+import com.ubeat.app.audio.VoiceRecorder
+import com.ubeat.app.audio.WavParser
 import com.ubeat.app.data.LoadedProject
 import com.ubeat.app.data.UbeatDatabase
 import com.ubeat.app.data.UbeatRepository
+import com.ubeat.app.data.cloud.CatalogPackItem
+import com.ubeat.app.data.cloud.SoundCatalogManager
+import com.ubeat.app.data.entity.DownloadedPackEntity
 import com.ubeat.app.data.entity.ProjectEntity
 import com.ubeat.app.model.EditorMode
 import com.ubeat.app.model.InstrumentCategory
@@ -19,8 +26,10 @@ import com.ubeat.app.model.PianoNote
 import com.ubeat.app.model.STEPS_PER_BAR
 import com.ubeat.app.model.TIMELINE_BARS
 import com.ubeat.app.model.TimelineTrack
+import com.ubeat.app.model.VocalPreset
 import com.ubeat.app.model.defaultLoopsByInstrument
 import com.ubeat.app.model.defaultTimelineTracks
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,6 +39,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
 data class UbeatUiState(
@@ -42,25 +53,39 @@ data class UbeatUiState(
     val noteDurationSteps: Int = 1,
     val loopsByInstrument: Map<InstrumentCategory, InstrumentLoop> = defaultLoopsByInstrument(),
     val timelineTracks: List<TimelineTrack> = defaultTimelineTracks(),
-    val isProjectLoaded: Boolean = false
+    val isProjectLoaded: Boolean = false,
+    val activeVocalPreset: VocalPreset = VocalPreset.NONE,
+    val vocalFilePath: String? = null,
+    val voiceStatusMessage: String? = null,
+    val catalogItems: List<CatalogPackItem> = emptyList(),
+    val isLoadingCatalog: Boolean = false,
+    val downloadingPackId: String? = null,
+    val cloudStatusMessage: String? = null
 ) {
     val currentLoop: InstrumentLoop
         get() = loopsByInstrument[selectedInstrument] ?: InstrumentLoop(selectedInstrument)
 }
 
 class UbeatViewModel(
+    private val appContext: Context,
     val repository: UbeatRepository,
     val audioController: AudioController
 ) : ViewModel() {
 
     private val sequencer = LoopSequencer()
+    private val voiceRecorder = VoiceRecorder()
+    private val catalogManager = SoundCatalogManager(appContext, repository, audioController)
     private val noteIdGenerator = AtomicLong(1000L)
     private var autosaveJob: Job? = null
+    private var rawVocalAudio: DecodedAudio? = null
 
     private val _uiState = MutableStateFlow(UbeatUiState())
     val uiState: StateFlow<UbeatUiState> = _uiState.asStateFlow()
 
     val recentProjects: StateFlow<List<ProjectEntity>> = repository.observeRecentProjects()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
+
+    val downloadedPacks: StateFlow<List<DownloadedPackEntity>> = repository.observeDownloadedPacks()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), emptyList())
 
     val isPlaying: StateFlow<Boolean> = sequencer.isPlaying
@@ -69,11 +94,16 @@ class UbeatViewModel(
     val audioReady: StateFlow<Boolean> = audioController.isReady
     val backendLabel: StateFlow<String> = audioController.backendLabel
 
+    val isRecordingVoice: StateFlow<Boolean> = voiceRecorder.isRecording
+    val recordingAmplitude: StateFlow<Float> = voiceRecorder.amplitude
+    val recordingSeconds: StateFlow<Int> = voiceRecorder.elapsedSeconds
+
     init {
         viewModelScope.launch {
             val loaded = repository.loadOrCreateInitialProject()
             applyLoadedProject(loaded)
         }
+        refreshSoundCatalog()
     }
 
     private fun applyLoadedProject(loaded: LoadedProject) {
@@ -82,6 +112,11 @@ class UbeatViewModel(
             it.name == loaded.project.selectedScaleName
         } ?: MusicalScale.C_MAJOR
         sequencer.setBpm(loaded.project.bpm)
+
+        val vocalTrack = loaded.tracks.firstOrNull { it.instrument == InstrumentCategory.VOCALS }
+        val vocalPreset = VocalPreset.fromName(vocalTrack?.vocalPreset)
+        val vocalPath = vocalTrack?.vocalFilePath
+
         _uiState.update { state ->
             val selected = state.selectedInstrument
             val loop = loaded.loops[selected] ?: InstrumentLoop(selected)
@@ -93,8 +128,29 @@ class UbeatViewModel(
                 loopsByInstrument = loaded.loops,
                 timelineTracks = loaded.tracks,
                 editorMode = loop.editorMode,
-                isProjectLoaded = true
+                isProjectLoaded = true,
+                activeVocalPreset = vocalPreset,
+                vocalFilePath = vocalPath,
+                voiceStatusMessage = null
             )
+        }
+
+        if (!vocalPath.isNullOrBlank()) {
+            loadVocalFromDisk(vocalPath, vocalPreset, loaded.project.bpm)
+        } else {
+            rawVocalAudio = null
+        }
+    }
+
+    private fun loadVocalFromDisk(path: String, preset: VocalPreset, bpm: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val file = File(path)
+            if (file.exists()) {
+                val decoded = WavParser.parseWav(file.readBytes()) ?: return@launch
+                rawVocalAudio = decoded
+                val processed = applyVocalPresetInternal(decoded, preset, bpm)
+                audioController.updateSample(SoundSlot.VOCALS.id, processed, SoundSlot.VOCALS.rootMidi)
+            }
         }
     }
 
@@ -236,6 +292,14 @@ class UbeatViewModel(
         val clamped = bpm.coerceIn(LoopSequencer.MIN_BPM, LoopSequencer.MAX_BPM)
         sequencer.setBpm(clamped)
         _uiState.update { it.copy(bpm = clamped) }
+        if (_uiState.value.activeVocalPreset == VocalPreset.ECHO_DELAY) {
+            rawVocalAudio?.let { raw ->
+                viewModelScope.launch {
+                    val processed = applyVocalPresetInternal(raw, VocalPreset.ECHO_DELAY, clamped)
+                    audioController.updateSample(SoundSlot.VOCALS.id, processed, SoundSlot.VOCALS.rootMidi)
+                }
+            }
+        }
         scheduleAutosave()
     }
 
@@ -246,6 +310,128 @@ class UbeatViewModel(
 
     fun setNoteDurationSteps(steps: Int) {
         _uiState.update { it.copy(noteDurationSteps = steps.coerceIn(1, 4)) }
+    }
+
+    // Voice recording + DSP presets
+    fun startVoiceRecording() {
+        stopPlayback()
+        _uiState.update { it.copy(voiceStatusMessage = "Grabando desde micrófono...") }
+        voiceRecorder.startRecording(viewModelScope) { err ->
+            _uiState.update { it.copy(voiceStatusMessage = err) }
+        }
+    }
+
+    fun stopVoiceRecording() {
+        viewModelScope.launch {
+            val result = voiceRecorder.stopRecording(appContext, _uiState.value.projectId)
+            if (result == null) {
+                _uiState.update { it.copy(voiceStatusMessage = "Grabación muy corta. Intenta de nuevo.") }
+                return@launch
+            }
+            rawVocalAudio = result.decoded
+            val preset = _uiState.value.activeVocalPreset
+            val processed = applyVocalPresetInternal(result.decoded, preset, _uiState.value.bpm)
+            audioController.updateSample(SoundSlot.VOCALS.id, processed, SoundSlot.VOCALS.rootMidi)
+            _uiState.update {
+                it.copy(
+                    vocalFilePath = result.filePath,
+                    voiceStatusMessage = "Toma guardada (${preset.label})."
+                )
+            }
+            updateVocalTrackInfo(result.filePath, preset.name)
+            audioController.previewInstrument(InstrumentCategory.VOCALS)
+        }
+    }
+
+    fun selectVocalPreset(preset: VocalPreset) {
+        _uiState.update { it.copy(activeVocalPreset = preset) }
+        updateVocalTrackInfo(_uiState.value.vocalFilePath, preset.name)
+
+        viewModelScope.launch {
+            val source = rawVocalAudio ?: audioController.getSample(SoundSlot.VOCALS.id)?.also {
+                rawVocalAudio = it
+            } ?: return@launch
+            val processed = applyVocalPresetInternal(source, preset, _uiState.value.bpm)
+            audioController.updateSample(SoundSlot.VOCALS.id, processed, SoundSlot.VOCALS.rootMidi)
+            _uiState.update { it.copy(voiceStatusMessage = "Preset aplicado: ${preset.label}") }
+            audioController.previewInstrument(InstrumentCategory.VOCALS)
+        }
+    }
+
+    fun previewVocalTake() {
+        audioController.previewInstrument(InstrumentCategory.VOCALS)
+    }
+
+    private suspend fun applyVocalPresetInternal(
+        raw: DecodedAudio,
+        preset: VocalPreset,
+        bpm: Int
+    ): DecodedAudio = withContext(Dispatchers.Default) {
+        if (preset == VocalPreset.NONE) {
+            raw
+        } else {
+            val outPcm = audioController.engine.processVoice(
+                pcmData = raw.samples,
+                sampleRate = raw.sampleRate,
+                presetId = preset.id,
+                bpm = bpm.toFloat()
+            )
+            DecodedAudio(samples = outPcm, sampleRate = raw.sampleRate)
+        }
+    }
+
+    // Cloud Sound Catalog
+    fun refreshSoundCatalog() {
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingCatalog = true, cloudStatusMessage = null) }
+            val items = runCatching { catalogManager.fetchCatalog() }.getOrDefault(emptyList())
+            _uiState.update { it.copy(catalogItems = items, isLoadingCatalog = false) }
+        }
+    }
+
+    fun downloadCatalogPack(item: CatalogPackItem) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    downloadingPackId = item.id,
+                    cloudStatusMessage = "Descargando ${item.name}..."
+                )
+            }
+            val result = catalogManager.downloadAndApplyPack(item)
+            _uiState.update { state ->
+                state.copy(
+                    downloadingPackId = null,
+                    cloudStatusMessage = result.fold(
+                        onSuccess = { "${item.name} descargado y verificado (SHA-256)." },
+                        onFailure = { err -> err.message ?: "Error al descargar ${item.name}." }
+                    )
+                )
+            }
+        }
+    }
+
+    fun applyDownloadedPack(entity: DownloadedPackEntity) {
+        viewModelScope.launch {
+            val ok = catalogManager.applyCachedPack(entity)
+            _uiState.update {
+                it.copy(
+                    cloudStatusMessage = if (ok) {
+                        "Sonido '${entity.name}' activado."
+                    } else {
+                        "Archivo en caché no encontrado."
+                    }
+                )
+            }
+        }
+    }
+
+    fun deleteDownloadedPack(entity: DownloadedPackEntity) {
+        viewModelScope.launch {
+            catalogManager.deletePack(entity)
+            _uiState.update {
+                it.copy(cloudStatusMessage = "'${entity.name}' eliminado para liberar espacio.")
+            }
+        }
     }
 
     // Timeline actions
@@ -303,10 +489,6 @@ class UbeatViewModel(
             if (blockIndex !in track.blocks.indices) return@updateTrack track
             track.copy(blocks = track.blocks.filterIndexed { idx, _ -> idx != blockIndex })
         }
-    }
-
-    fun addTrackToTimeline(category: InstrumentCategory) {
-        ensureTrackExistsForInstrument(category, forceAdd = true)
     }
 
     fun toggleEditorPlayStop() {
@@ -406,12 +588,9 @@ class UbeatViewModel(
         audioController.trigger(category = category, midiNote = midi, velocity = vel, lane = lane)
     }
 
-    private fun ensureTrackExistsForInstrument(category: InstrumentCategory, forceAdd: Boolean = false) {
+    private fun ensureTrackExistsForInstrument(category: InstrumentCategory) {
         _uiState.update { state ->
-            if (state.timelineTracks.any { it.instrument == category }) {
-                return@update state
-            }
-            if (!forceAdd && !state.currentLoop.hasContent()) {
+            if (state.timelineTracks.any { it.instrument == category } || !state.currentLoop.hasContent()) {
                 return@update state
             }
             val nextNum = (state.timelineTracks.maxOfOrNull { it.number } ?: 0) + 1
@@ -444,7 +623,7 @@ class UbeatViewModel(
         scheduleAutosave()
     }
 
-    protected fun updateVocalTrackInfo(vocalFilePath: String?, vocalPreset: String) {
+    private fun updateVocalTrackInfo(vocalFilePath: String?, vocalPreset: String) {
         _uiState.update { state ->
             val updated = state.timelineTracks.map { track ->
                 if (track.instrument == InstrumentCategory.VOCALS) {
@@ -493,6 +672,7 @@ class UbeatViewModel(
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
             val dao = UbeatDatabase.getInstance(applicationContext).ubeatDao()
             return UbeatViewModel(
+                appContext = applicationContext,
                 repository = UbeatRepository(dao),
                 audioController = audioController
             ) as T

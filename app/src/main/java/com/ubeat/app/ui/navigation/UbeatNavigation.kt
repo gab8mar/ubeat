@@ -46,6 +46,7 @@ enum class UbeatTab(
 fun UbeatNavHost(
     navController: NavHostController,
     viewModel: UbeatViewModel,
+    onOpenSoundLibrary: () -> Unit,
     onNavigateToTab: (UbeatTab) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -56,6 +57,9 @@ fun UbeatNavHost(
     val currentStep by viewModel.currentStep.collectAsState()
     val audioReady by viewModel.audioReady.collectAsState()
     val backendLabel by viewModel.backendLabel.collectAsState()
+    val isRecordingVoice by viewModel.isRecordingVoice.collectAsState()
+    val recordingAmplitude by viewModel.recordingAmplitude.collectAsState()
+    val recordingSeconds by viewModel.recordingSeconds.collectAsState()
 
     val audioStatusLabel = if (audioReady) "$backendLabel listo" else "Cargando audio..."
     val activeInstruments = uiState.loopsByInstrument
@@ -85,7 +89,8 @@ fun UbeatNavHost(
                 onCreateNewProject = {
                     viewModel.createNewProject("Beat ${recentProjects.size + 1}")
                     onNavigateToTab(UbeatTab.TIMELINE)
-                }
+                },
+                onOpenSoundLibrary = onOpenSoundLibrary
             )
         }
         composable(UbeatTab.EDITOR.route) {
@@ -110,7 +115,17 @@ fun UbeatNavHost(
                 onClearLoop = viewModel::clearCurrentLoop,
                 onTogglePlayStop = viewModel::toggleEditorPlayStop,
                 onChangeInstrument = { onNavigateToTab(UbeatTab.SELECTOR) },
-                onGoToTimeline = { onNavigateToTab(UbeatTab.TIMELINE) }
+                onGoToTimeline = { onNavigateToTab(UbeatTab.TIMELINE) },
+                isRecordingVoice = isRecordingVoice,
+                recordingAmplitude = recordingAmplitude,
+                recordingSeconds = recordingSeconds,
+                hasRecordedVocal = !uiState.vocalFilePath.isNullOrBlank(),
+                activeVocalPreset = uiState.activeVocalPreset,
+                voiceStatusMessage = uiState.voiceStatusMessage,
+                onStartVoiceRecording = viewModel::startVoiceRecording,
+                onStopVoiceRecording = viewModel::stopVoiceRecording,
+                onPreviewVocalTake = viewModel::previewVocalTake,
+                onSelectVocalPreset = viewModel::selectVocalPreset
             )
         }
         composable(UbeatTab.TIMELINE.route) {

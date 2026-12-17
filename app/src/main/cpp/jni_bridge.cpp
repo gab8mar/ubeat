@@ -1,6 +1,7 @@
 #include <jni.h>
 #include <memory>
 #include "AudioEngine.h"
+#include "VoiceDsp.h"
 
 namespace {
 std::unique_ptr<ubeat::AudioEngine> gEngine;
@@ -116,6 +117,39 @@ Java_com_ubeat_app_audio_NativeAudioEngine_nativeGetBackendName(JNIEnv* env, job
 JNIEXPORT jint JNICALL
 Java_com_ubeat_app_audio_NativeAudioEngine_nativeGetActiveVoices(JNIEnv* /*env*/, jobject /*thiz*/) {
     return gEngine ? static_cast<jint>(gEngine->getActiveVoicesCount()) : 0;
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_com_ubeat_app_audio_NativeAudioEngine_nativeProcessVoice(
+    JNIEnv* env,
+    jobject /*thiz*/,
+    jfloatArray inputPcm,
+    jint sampleRate,
+    jint presetId,
+    jfloat bpm
+) {
+    if (inputPcm == nullptr) return nullptr;
+    const jsize len = env->GetArrayLength(inputPcm);
+    if (len <= 0) return nullptr;
+
+    jfloat* raw = env->GetFloatArrayElements(inputPcm, nullptr);
+    if (raw == nullptr) return nullptr;
+
+    std::vector<float> processed = ubeat::processVoiceBuffer(
+        raw,
+        static_cast<size_t>(len),
+        static_cast<int>(sampleRate),
+        static_cast<int>(presetId),
+        static_cast<float>(bpm)
+    );
+    env->ReleaseFloatArrayElements(inputPcm, raw, JNI_ABORT);
+
+    if (processed.empty()) return nullptr;
+    jfloatArray outArray = env->NewFloatArray(static_cast<jsize>(processed.size()));
+    if (outArray != nullptr) {
+        env->SetFloatArrayRegion(outArray, 0, static_cast<jsize>(processed.size()), processed.data());
+    }
+    return outArray;
 }
 
 }  // extern "C"
